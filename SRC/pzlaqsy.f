@@ -229,7 +229,7 @@
                IF( MYROW.EQ.IAROW ) THEN
                   DO 20 LL = JJ, JJ + JB -1
                      CJ = SC( LL )
-                     DO 10 KK = IIA, II+LL-JJ+1
+                     DO 10 KK = IIA, II+LL-JJ
                         A( IOFFA + KK ) = CJ*SR( KK )*A( IOFFA + KK )
    10                CONTINUE
                      IOFFA = IOFFA + LDA
@@ -254,7 +254,7 @@
                   IF( MYROW.EQ.IAROW ) THEN
                      DO 40 LL = JJ, JJ + JB -1
                         CJ = SC( LL )
-                        DO 30 KK = IIA, II+LL-JJ+1
+                        DO 30 KK = IIA, II+LL-JJ
                            A( IOFFA + KK ) = CJ*SR( KK )*A( IOFFA + KK )
    30                   CONTINUE
                         IOFFA = IOFFA + LDA
