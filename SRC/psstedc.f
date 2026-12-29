@@ -128,8 +128,8 @@
 *     ..
 *     .. Local Scalars ..
       LOGICAL            LQUERY
-      INTEGER            ICOFFQ, IIQ, IPQ, IQCOL, IQROW, IROFFQ, JJQ,
-     $                   LDQ, LIWMIN, LWMIN, MYCOL, MYROW, NB, NP,
+      INTEGER            ICOFFQ, IINFO, IIQ, IPQ, IQCOL, IQROW, IROFFQ,
+     $                   JJQ, LDQ, LIWMIN, LWMIN, MYCOL, MYROW, NB, NP,
      $                   NPCOL, NPROW, NQ
       REAL               ORGNRM
 *     ..
@@ -140,8 +140,8 @@
       EXTERNAL           INDXG2P, LSAME, NUMROC, SLANST
 *     ..
 *     .. External Subroutines ..
-      EXTERNAL           BLACS_GRIDINFO, CHK1MAT, INFOG2L, PSLAED0,
-     $                   PSLASRT, PXERBLA, SLASCL, SSTEDC
+      EXTERNAL           BLACS_GRIDINFO, CHK1MAT, IGAMX2D, INFOG2L,
+     $                   PSLAED0, PSLASRT, PXERBLA, SLASCL, SSTEDC
 *     ..
 *     .. Intrinsic Functions ..
       INTRINSIC          MOD, REAL
@@ -218,11 +218,14 @@
             IPQ = IIQ + ( JJQ-1 )*LDQ
             CALL SSTEDC( 'I', N, D, E, Q( IPQ ), LDQ, WORK, LWORK,
      $                   IWORK, LIWORK, INFO )
-            IF( INFO.NE.0 ) THEN
-               INFO = ( N+1 ) + N
-               GO TO 10
-            END IF
+            IF( INFO.NE.0 )
+     $         INFO = ( N+1 ) + N
          END IF
+*
+*        Return a failure of SSTEDC on all processes.
+*
+         CALL IGAMX2D( DESCQ( CTXT_ ), 'All', ' ', 1, 1, INFO, 1, -1,
+     $                 -1, -1, -1, 0 )
          GO TO 10
       END IF
 *
@@ -245,15 +248,21 @@
 *
       CALL PSLAED0( N, D, E, Q, IQ, JQ, DESCQ, WORK, IWORK, INFO )
 *
+*     A failure in PSLAED3 is only known to the process on which it
+*     occurred. Return it on all processes.
+*
+      CALL IGAMX2D( DESCQ( CTXT_ ), 'All', ' ', 1, 1, INFO, 1, -1, -1,
+     $              -1, -1, 0 )
+*
 *     Sort eigenvalues and corresponding eigenvectors
 *
       CALL PSLASRT( 'I', N, D, Q, IQ, JQ, DESCQ, WORK, LWORK, IWORK,
-     $              LIWORK, INFO )
+     $              LIWORK, IINFO )
 *
 *           Scale back.
 *
       IF( ORGNRM.NE.ZERO )
-     $   CALL SLASCL( 'G', 0, 0, ONE, ORGNRM, N, 1, D, N, INFO )
+     $   CALL SLASCL( 'G', 0, 0, ONE, ORGNRM, N, 1, D, N, IINFO )
 *
    10 CONTINUE
 *

@@ -133,8 +133,8 @@
 *                an illegal value, then INFO = -(i*100+j), if the i-th
 *                argument is a scalar and had an illegal value, then
 *                INFO = -i.
-*          > 0:  If INFO = 1 through N, the i(th) eigenvalue did not
-*                converge in PSLAED3.
+*          > 0:  The tridiagonal eigensolver failed to converge. INFO is
+*                the value returned by PSSTEDC.
 *
 *  Alignment requirements
 *  ======================
@@ -407,7 +407,7 @@
      $              DESCRZ )
       CALL PSSTEDC( 'I', N, W, RWORK( INDE+OFFSET ), RWORK( INDZ ), IZ,
      $              JZ, DESCRZ, RWORK( INDRWORK ), LLRWORK, IWORK,
-     $              LIWORK, IINFO )
+     $              LIWORK, INFO )
 *
       LDZ = DESCZ( LLD_ )
       LDR = DESCRZ( LLD_ )
