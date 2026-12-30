@@ -128,8 +128,8 @@
 *     ..
 *     .. Local Scalars ..
       LOGICAL            LQUERY
-      INTEGER            ICOFFQ, IIQ, IPQ, IQCOL, IQROW, IROFFQ, JJQ,
-     $                   LDQ, LIWMIN, LWMIN, MYCOL, MYROW, NB, NP,
+      INTEGER            ICOFFQ, IINFO, IIQ, IPQ, IQCOL, IQROW, IROFFQ,
+     $                   JJQ, LDQ, LIWMIN, LWMIN, MYCOL, MYROW, NB, NP,
      $                   NPCOL, NPROW, NQ
       DOUBLE PRECISION   ORGNRM
 *     ..
@@ -141,7 +141,7 @@
 *     ..
 *     .. External Subroutines ..
       EXTERNAL           BLACS_GRIDINFO, CHK1MAT, DLASCL, DSTEDC,
-     $                   INFOG2L, PDLAED0, PDLASRT, PXERBLA
+     $                   IGAMX2D, INFOG2L, PDLAED0, PDLASRT, PXERBLA
 *     ..
 *     .. Intrinsic Functions ..
       INTRINSIC          DBLE, MOD
@@ -219,11 +219,14 @@
             IPQ = IIQ + ( JJQ-1 )*LDQ
             CALL DSTEDC( 'I', N, D, E, Q( IPQ ), LDQ, WORK, LWORK,
      $                   IWORK, LIWORK, INFO )
-            IF( INFO.NE.0 ) THEN
-               INFO = ( N+1 ) + N
-               GO TO 10
-            END IF
+            IF( INFO.NE.0 )
+     $         INFO = ( N+1 ) + N
          END IF
+*
+*        Return a failure of DSTEDC on all processes.
+*
+         CALL IGAMX2D( DESCQ( CTXT_ ), 'All', ' ', 1, 1, INFO, 1, -1,
+     $                 -1, -1, -1, 0 )
          GO TO 10
       END IF
 *
@@ -246,15 +249,21 @@
 *
       CALL PDLAED0( N, D, E, Q, IQ, JQ, DESCQ, WORK, IWORK, INFO )
 *
+*     A failure in PDLAED3 is only known to the process on which it
+*     occurred. Return it on all processes.
+*
+      CALL IGAMX2D( DESCQ( CTXT_ ), 'All', ' ', 1, 1, INFO, 1, -1, -1,
+     $              -1, -1, 0 )
+*
 *     Sort eigenvalues and corresponding eigenvectors
 *
       CALL PDLASRT( 'I', N, D, Q, IQ, JQ, DESCQ, WORK, LWORK, IWORK,
-     $              LIWORK, INFO )
+     $              LIWORK, IINFO )
 *
 *           Scale back.
 *
       IF( ORGNRM.NE.ZERO )
-     $   CALL DLASCL( 'G', 0, 0, ONE, ORGNRM, N, 1, D, N, INFO )
+     $   CALL DLASCL( 'G', 0, 0, ONE, ORGNRM, N, 1, D, N, IINFO )
 *
    10 CONTINUE
 *
