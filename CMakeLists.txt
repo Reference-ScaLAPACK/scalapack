@@ -1,9 +1,14 @@
 cmake_minimum_required(VERSION 3.26...4.0)
 
+if(CMAKE_VERSION VERSION_GREATER_EQUAL 4.3)
+  set(_scalapack_spdx_license SPDX_LICENSE "BSD-3-Clause-Open-MPI")
+endif()
+
 project(
   SCALAPACK
   VERSION 2.2.3
-  LANGUAGES C Fortran)
+  LANGUAGES C Fortran
+  ${_scalapack_spdx_license})
 
 list(PREPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/CMAKE")
 
@@ -81,13 +86,11 @@ if(MSVC)
   list(APPEND _scalapack_library_targets scalapack-F)
 endif()
 
-foreach(_scalapack_target IN LISTS _scalapack_library_targets)
-  set_target_properties(
-    "${_scalapack_target}"
-    PROPERTIES POSITION_INDEPENDENT_CODE ON
-               VERSION "${PROJECT_VERSION}"
-               SOVERSION "${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}")
-endforeach()
+set_target_properties(${_scalapack_library_targets}
+  PROPERTIES POSITION_INDEPENDENT_CODE ON
+             VERSION "${PROJECT_VERSION}"
+             SOVERSION "${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}"
+             ${_scalapack_spdx_license})
 
 target_link_libraries(scalapack PRIVATE LAPACK::LAPACK MPI::MPI_C)
 if(MSVC)
@@ -142,6 +145,10 @@ include(CPack)
 set(SCALAPACK_INSTALL_CMAKEDIR "${CMAKE_INSTALL_LIBDIR}/cmake/scalapack")
 
 install(TARGETS ${_scalapack_library_targets} EXPORT scalapack-targets)
+
+if(CMAKE_VERSION VERSION_GREATER_EQUAL 4.5)
+  install(SBOM scalapack EXPORTS scalapack-targets)
+endif()
 
 configure_package_config_file(
   CMAKE/scalapack-config.cmake.in
